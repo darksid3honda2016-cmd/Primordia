@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#102a32"><meta name="description" content="PRIMORDIA is a single-player procedural voxel survival sandbox."><title>PRIMORDIA — Primal Survival</title>
+<style>
+:root{--cyan:#73d5ff;--gold:#e9c27a;--panel:rgba(13,19,22,.94);--line:rgba(151,205,195,.28);--text:#edf4ed}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101817;color:var(--text);font:14px system-ui,Segoe UI,sans-serif}canvas{display:block}button,input,select{font:inherit}button{border:1px solid var(--line);background:#253634;color:var(--text);padding:10px 15px;border-radius:7px;cursor:pointer}button:hover{border-color:var(--cyan);background:#31504b}button:disabled{opacity:.4;cursor:not-allowed}
+#game{position:fixed;inset:0}#overlay{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,rgba(33,72,70,.38),rgba(4,10,13,.94)),linear-gradient(135deg,rgba(6,14,15,.88),rgba(10,20,17,.64));z-index:5}
+.panel{width:min(560px,92vw);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);box-shadow:0 20px 80px #0009;border-radius:16px;padding:26px}
+h1{font-size:clamp(34px,7vw,58px);letter-spacing:.13em;margin:0;color:#e9f5e9}h1 span{color:var(--gold)}.sub{color:#9cb5ad;letter-spacing:.2em;margin:5px 0 22px}.menuBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.menuBtns button:first-child{grid-column:1/-1;background:#315c51;border-color:#75c6b0}.field{display:grid;gap:5px;margin:12px 0;color:#b8ccc4}.field input,.field select{width:100%;background:#101c1b;color:white;border:1px solid var(--line);border-radius:6px;padding:10px}.small{font-size:12px;color:#8ea49c;line-height:1.5}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hidden{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2;text-shadow:0 2px 4px #000}
+#stats{position:absolute;top:14px;left:14px;width:205px;background:#101817b8;border:1px solid var(--line);border-radius:9px;padding:10px}
+.stat{display:grid;grid-template-columns:65px 1fr;gap:7px;align-items:center;margin:5px 0;font-size:11px;color:#d6e6df}.bar{height:7px;background:#263432;border-radius:8px;overflow:hidden}.fill{height:100%;width:100%;background:#77cda9}.fill.thirst{background:#65bde0}.fill.food{background:#e4b66d}
+#mapbox{position:absolute;right:14px;top:14px;width:150px;height:150px;border:2px solid #a7b8aa;background:#050707;border-radius:8px;overflow:hidden}#map{width:100%;height:100%}#compass{position:absolute;right:14px;top:172px;background:#101817c9;padding:5px 10px;border-radius:6px;font-size:12px}#worldlabel{position:absolute;top:14px;left:235px;background:#101817b8;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:11px;color:#e8d8ad}#clock{position:absolute;right:14px;top:202px;background:#101817c9;padding:5px 10px;border-radius:6px;font-size:12px}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;color:#fff}#prompt{position:absolute;left:50%;top:56%;transform:translateX(-50%);background:#101817c9;padding:7px 12px;border-radius:6px;color:#e8eee8}
+#hotbar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:#0a1110bd;padding:6px;border:1px solid #b5c6bd66;border-radius:8px}
+.slot{width:54px;height:54px;border:1px solid #82978b88;border-radius:5px;background:#1a2725c9;display:grid;place-items:center;position:relative;font-size:23px}.slot.active{outline:2px solid #f4d38c;background:#3c4b3c}.slot small{position:absolute;right:4px;bottom:1px;font-size:10px}.slot .num{position:absolute;left:4px;top:1px;font-size:9px;color:#a9bbb1}
+#hint{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);font-size:11px;color:#d8e5dd;background:#111b19b8;padding:5px 9px;border-radius:5px;white-space:nowrap}
+#toast{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);background:#111d1bcc;border:1px solid var(--line);padding:12px 18px;border-radius:8px;opacity:0;transition:opacity .2s}
+#modal{position:fixed;inset:0;z-index:4;background:#0009;display:grid;place-items:center}.modalpanel{width:min(650px,94vw);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.item{background:#1b2926;border:1px solid var(--line);border-radius:7px;padding:10px}.item button{width:100%;margin-top:7px;padding:7px}.touch{position:fixed;z-index:3;bottom:100px;right:15px;display:none;pointer-events:auto}.touch button{width:54px;height:54px;margin:3px;background:#172723bb}.touchleft{left:12px;right:auto}
+@media(max-width:700px){#stats{width:160px;top:8px;left:8px;padding:6px}.stat{grid-template-columns:48px 1fr;font-size:10px}#mapbox{width:105px;height:105px;right:8px;top:8px}#compass{top:119px;right:8px}#worldlabel{position:absolute;top:128px;left:8px;background:#101817b8;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:11px;color:#e8d8ad}#clock{top:146px;right:8px}.slot{width:39px;height:43px;font-size:18px}#hotbar{bottom:9px;gap:2px;padding:4px}#hint{bottom:60px;font-size:9px}.touch{display:block}}
+#stick,#pad{display:none;position:fixed;z-index:3;touch-action:none;user-select:none;-webkit-user-select:none}#stick{left:18px;bottom:74px;width:120px;height:120px;border-radius:50%;background:#17272399;border:2px solid var(--line)}#stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#73d5ffaa}#pad{right:10px;bottom:74px;grid-template-columns:62px 62px;gap:6px}#pad button{height:46px;padding:0;background:#172723cc;touch-action:none}#game{touch-action:none}
+@media(pointer:coarse),(max-width:700px){#hud:not(.hidden)~#stick{display:block}#hud:not(.hidden)~#pad{display:grid}#hint{display:none}#hotbar{pointer-events:auto}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="overlay"><div class="panel">
+<h1>PRIM<span>ORDIA</span></h1><div class="sub">A PRIMAL SURVIVAL SANDBOX · SOLO WORLD</div>
+<div id="mainMenu"><p>Explore a living miniature-voxel wilderness. Gather, craft, build, and survive alone.</p><div class="menuBtns">
+<button id="newGame">Begin New World</button><button id="continue">Load / Continue</button><button id="loadFile">Import Save</button><button id="exportSave">Export World Save</button><button id="exportSeed">Export Seed</button><button id="settingsBtn">Display Settings</button><button id="creditsBtn">How to Play</button></div>
+<p class="small">SINGLE-PLAYER ONLY • No co-op or multiplayer • Browser saves are local to this device. Export backups to move worlds between devices.</p><p class="small" id="javaStatus">Java world service: checking local connection…</p></div>
+<div id="newPanel" class="hidden"><h2>Create World</h2><label class="field">World name<input id="worldName" value="Primordial Frontier" maxlength="30"></label><label class="field">World seed <div class="row"><input id="seed" value="" placeholder="Random seed" style="flex:1"><button id="randomSeed">Randomize</button></div></label><label class="field">World size<select id="worldSize"><option value="small">Compact (32×32)</option><option value="medium" selected>Standard (48×48)</option><option value="large">Expansive (64×64)</option><option value="endless">Endless (streamed chunks)</option></select></label><label class="field">Perspective<select id="perspective"><option value="first">First person</option><option value="third">Third person</option></select></label><div class="row"><button id="createWorld">Generate World</button><button class="back">Back</button></div></div>
+<div id="settingsPanel" class="hidden"><h2>Display & Performance</h2><label class="field">Frame-rate target<select id="fps"><option>30</option><option selected>60</option><option>120</option></select></label><label class="field">Perspective<select id="settingPerspective"><option value="first">First person</option><option value="third">Third person</option></select></label><p class="small">30 / 60 / 120 FPS are frame caps, not guarantees. The game adapts rendering resolution to device capability. Single-player only.</p><div class="row"><button id="applySettings">Apply</button><button class="back">Back</button></div></div>
+<div id="helpPanel" class="hidden"><h2>PRIMORDIA Field Guide</h2><p>WASD move · Mouse look · C free camera · Touch: joystick to move, drag to look · Space jump · E gather/use · Left click harvest or attack · Right click place selected block · 1–8 select hotbar · I inventory & crafting · F eat berries · K quick-save · Esc pause/menu · V switch perspective.</p><p>Gather wood, stone, fiber and berries. Craft a crude axe and pick to harvest more efficiently. Eat berries with F. Health, thirst and hunger decline over time. Discover terrain to reveal your map. Save with K or from the inventory. This build is single-player only.</p><div class="row"><button class="back">Back</button></div></div>
+</div></div>
+<div id="hud" class="hidden"><div id="stats">
+<div class="stat">HEALTH <div class="bar"><div id="health" class="fill"></div></div></div><div class="stat">THIRST <div class="bar"><div id="thirst" class="fill thirst"></div></div></div><div class="stat">HUNGER <div class="bar"><div id="food" class="fill food"></div></div></div><div class="small" id="status">Survival mode</div></div>
+<div id="mapbox"><canvas id="map" width="150" height="150"></canvas></div><div id="compass">▲ N · 000°</div><div id="clock">DAY 1 · 08:00</div><div id="worldlabel">PRIMORDIA</div><div id="crosshair">+</div><div id="prompt"></div><div id="hint">WASD move · E gather · I inventory · Esc pause</div><div id="hotbar"></div><div id="toast"></div></div>
+<div id="stick"><i></i></div><div id="pad"><button id="tView">👁 View</button><button id="tFree">🎥 Cam</button><button id="tPack">🎒</button><button id="tMenu">☰</button><button id="touchPlace">▣ Place</button><button id="touchEat">🍓</button><button id="touchUse">⛏ Hit</button><button id="touchJump">⤒ Jump</button></div>
+<div id="modal" class="hidden"><div class="modalpanel" id="modalContent"></div></div>
+<input id="fileInput" type="file" accept=".json,application/json" class="hidden">
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let scene,camera,renderer,clock3,world=[],objects=[],resources={wood:0,stone:0,fiber:0,berries:0,logs:0},inventory=[],selected=0,health=100,thirst=100,hunger=100,dayTime=8,day=1,seed=0,worldName='',worldSize=48,player,velocityY=0,onGround=true,yaw=0,pitch=0,keys={},mouseLocked=false,paused=true,third=false,targetFPS=60,lastFrame=0,acc=0,worldData=null,discovered=new Set(),hotItems=['stone_axe','stone_pick','wood_block','stone_block','berries','fiber','torch','campfire'],crafts=[['stone_axe','Crude Axe',{wood:3,stone:2,fiber:1}],['stone_pick','Crude Pick',{wood:3,stone:3,fiber:1}],['torch','Torch',{wood:1,fiber:2}],['campfire','Campfire',{wood:5,stone:4}],['wood_block','Wood Block',{wood:2}],['stone_block','Stone Block',{stone:3}],['wood_spear','Wooden Spear',{wood:4,fiber:2}],['stone_knife','Flint Knife',{stone:2,fiber:2}],['bandage','Plant-fiber Wrap',{fiber:5}],['storage_crate','Storage Crate',{wood:8}],['wood_wall','Timber Wall',{wood:6}],['wood_floor','Timber Floor',{wood:4}]];
+const defs={tree:{name:'Wild Tree',emoji:'🌳',drop:'wood',amount:3},rock:{name:'Stone Outcrop',emoji:'🪨',drop:'stone',amount:3},bush:{name:'Berry Bush',emoji:'🫐',drop:'berries',amount:3},grass:{name:'Wild Grass',emoji:'🌿',drop:'fiber',amount:2},log:{name:'Fallen Log',emoji:'🪵',drop:'wood',amount:2}};
+//<engine>
+const CS=16,MINY=-3,RADIUS=3;
+function rng(s){let x=(s|0)||0x9e3779b9;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296}}
+function hash(s,a,b){let h=Math.imul(s|0,374761393)^Math.imul(a|0,668265263)^Math.imul(b|0,1274126177);return Math.imul(h^(h>>>13),1103515245)|0}
+function createEngine(seed,size,edits=new Map(),dungeons=false){
+ const half=size/2, inside=(x,z)=>!size||(x>=-half&&x<half&&z>=-half&&z<half);
+ // Same terrain formula as earlier builds, so old saves keep their landscape.
+ const DG=96,sites=new Map();
+ function dungeonAt(x,z){if(!dungeons)return null;const a=Math.floor(x/DG),b=Math.floor(z/DG),k=a+','+b;let d=sites.get(k);
+  if(!d){const h=hash(seed^0x5eed,a,b)>>>0;d=size?{x:(h&1?1:-1)*9,z:(h&2?1:-1)*9}:{x:a*DG+20+h%50,z:b*DG+20+(h>>>8)%50};d.kind=(h>>>16)%4;d.id=d.x+','+d.z;sites.set(k,d)}
+  return Math.abs(x-d.x)<=7&&Math.abs(z-d.z)<=7?d:null}
+ const base=(x,z)=>Math.max(-1,Math.min(2,Math.floor((Math.sin(x*.21+seed*.001)*1.5+Math.cos(z*.17-seed*.002)*1.3+Math.sin((x+z)*.11)*1.2)*.42)));
+ const height=(x,z)=>dungeonAt(x,z)?0:base(x,z);
+ function get(x,y,z){
+  const e=edits.get(x+','+y+','+z);if(e)return e<0?0:e;
+  if(!inside(x,z))return 0;const h=height(x,z),d=dungeonAt(x,z);
+  if(d&&y>=0){const ax=Math.abs(x-d.x),az=Math.abs(z-d.z),m=Math.max(ax,az);if(m===7&&!(z>d.z&&ax<=1)&&y<(ax===7&&az===7?5:3+(x+z&1&&y<4?1:0)))return d.kind===1?5:(x*7+y*3+z&5)?6:9;return 0}
+  if(y>=h)return 0;return y===h-1?2+h:y>=h-2?5:6}
+ function mesh(cx,cz){
+  const ox=cx*CS,oz=cz*CS;let top=3;
+  for(const k of edits.keys()){const [x,y,z]=k.split(',').map(Number);if(Math.floor(x/CS)===cx&&Math.floor(z/CS)===cz)top=Math.max(top,y+1)}
+  const dim=[CS,top-MINY,CS],org=[ox,MINY,oz],quads=[];
+  const at=p=>get(p[0]+org[0],p[1]+org[1],p[2]+org[2]);
+  for(let d=0;d<3;d++)for(const dir of[1,-1]){
+   const u=(d+1)%3,v=(d+2)%3,W=dim[u],H=dim[v],mask=new Uint8Array(W*H),p=[0,0,0];
+   for(let s=0;s<dim[d];s++){
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){p[d]=s;p[u]=i;p[v]=j;const id=at(p);let open=0;
+     if(id){p[d]=s+dir;open=!at(p)&&!(d===1&&p[1]<0)}mask[j*W+i]=open?id:0}
+    for(let j=0;j<H;j++)for(let i=0;i<W;){const id=mask[j*W+i];if(!id){i++;continue}
+     let w=1;while(i+w<W&&mask[j*W+i+w]===id)w++;
+     let h=1;grow:for(;j+h<H;h++)for(let k=0;k<w;k++)if(mask[(j+h)*W+i+k]!==id)break grow;
+     for(let y=0;y<h;y++)mask.fill(0,(j+y)*W+i,(j+y)*W+i+w);
+     const c=[0,0,0];c[d]=s+(dir>0?1:0)+org[d];c[u]=i+org[u];c[v]=j+org[v];
+     const a=c.slice(),b=c.slice(),e=c.slice();a[u]+=w;b[u]+=w;b[v]+=h;e[v]+=h;
+     const n=[0,0,0];n[d]=dir;
+     quads.push({id,n,area:w*h,v:dir>0?[c,a,b,e]:[c,e,b,a]});i+=w}
+   }
+  }
+  return quads}
+ function collides(x,y,z){
+  for(let a=Math.floor(x-.3);a<=Math.floor(x+.3);a++)for(let b=Math.floor(y);b<=Math.floor(y+1.79);b++)for(let c=Math.floor(z-.3);c<=Math.floor(z+.3);c++)if(get(a,b,c))return true;
+  return false}
+ // p is the player's FEET position.
+ function move(p,dx,dz,vy,dt){
+  const lim=v=>size?Math.max(-half+.31,Math.min(half-.31,v)):v;
+  const nx=lim(p.x+dx);if(!collides(nx,p.y,p.z))p.x=nx;
+  const nz=lim(p.z+dz);if(!collides(p.x,p.y,nz))p.z=nz;
+  vy-=18*dt;let ny=p.y+vy*dt,ground=false;
+  if(collides(p.x,ny,p.z)){if(vy<0){ny=Math.floor(ny)+1;ground=true}else ny=p.y;vy=0}
+  p.y=ny;return{vy,ground}}
+ function entities(cx,cz){
+  const r=rng(hash(seed,cx,cz)),out=[];
+  for(let x=cx*CS;x<cx*CS+CS;x++)for(let z=cz*CS;z<cz*CS+CS;z++){if(r()>=.012||!inside(x,z))continue;const t=r();
+   out.push({x:x+.5,z:z+.5,type:t<.4?'tree':t<.66?'rock':t<.82?'bush':'grass',alive:true})}
+  return out}
+ return{dungeonAt,size,height,get,mesh,collides,move,entities,edits,inside}}
+// Loads nearest chunks first (at most `budget`) and unloads with one chunk of hysteresis.
+function stream(loaded,pcx,pcz,load,unload,budget,valid=()=>true){
+ for(const [k,c] of loaded)if(Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz))>RADIUS+1){unload(c);loaded.delete(k)}
+ const need=[];
+ for(let x=pcx-RADIUS;x<=pcx+RADIUS;x++)for(let z=pcz-RADIUS;z<=pcz+RADIUS;z++)if(!loaded.has(x+','+z)&&valid(x,z))need.push([x,z]);
+ need.sort((a,b)=>Math.hypot(a[0]-pcx,a[1]-pcz)-Math.hypot(b[0]-pcx,b[1]-pcz));
+ for(const [x,z] of need.slice(0,budget))loaded.set(x+','+z,load(x,z))}
+//</engine>
+function showPanel(id){['mainMenu','newPanel','settingsPanel','helpPanel'].forEach(x=>$(x).classList.add('hidden'));$(id).classList.remove('hidden')}
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.opacity=0,1600)}
+function init3D(){scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac4cb);scene.fog=new THREE.Fog(0x9ac4cb,22,48);camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,120);renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;$('game').innerHTML='';$('game').appendChild(renderer.domElement);clock3=new THREE.Clock();scene.add(new THREE.HemisphereLight(0xd9efff,0x59634a,2));let sun=new THREE.DirectionalLight(0xffedc6,2);sun.position.set(-25,35,20);scene.add(sun);player=new THREE.Group();scene.add(player);scene.add(camera);ghost=new THREE.LineSegments(new THREE.EdgesGeometry(BOX),new THREE.LineBasicMaterial({color:0xb67bff}));ghost.visible=false;scene.add(ghost);window.addEventListener('resize',resize)}
+function resize(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+let hasDungeons=true,engine,chunks=new Map(),removed=new Set(),legacy=null;
+const BOX=new THREE.BoxGeometry(1,1,1),mats=new Map(),terrainMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const palette=[0,0x597d43,0x668e4a,0x739653,0x86a05a,0x866347,0x858a82,0x88603b,0x9a9c96,0x5f7a4a].map(c=>new THREE.Color(c));
+const UNIT=BOX.toNonIndexed(),propMat=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});
+// Each prop is baked into one mesh: one draw call instead of one per leaf or pebble.
+function part(g,color,x,y,z,sx,sy,sz){const c=mats.get(color)||mats.set(color,new THREE.Color(color)).get(color),p=UNIT.attributes.position,n=UNIT.attributes.normal;for(let i=0;i<p.count;i++){g.pos.push(x+p.getX(i)*sx,y+p.getY(i)*sy,z+p.getZ(i)*sz);g.nor.push(n.getX(i),n.getY(i),n.getZ(i));g.col.push(c.r,c.g,c.b)}}
+function bake(g){const geo=new THREE.BufferGeometry();for(const [k,a] of[['position',g.pos],['normal',g.nor],['color',g.col]])geo.setAttribute(k,new THREE.Float32BufferAttribute(a,3));const m=new THREE.Mesh(geo,propMat);m.position.set(...g.at);return m}
+function prop(e){const g={pos:[],nor:[],col:[]},r=rng(hash(seed,Math.floor(e.x),Math.floor(e.z))),y=engine.height(Math.floor(e.x),Math.floor(e.z));
+ g.at=[e.x,y,e.z];
+ if(e.type==='tree'){part(g,0x63452f,0,1.55,0,.42,3.1,.42);
+  for(const [h,n] of[[2.3,1.05],[3,.85],[3.6,.55]])for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(r()>.12)part(g,r()>.2?0x416f42:0x527d3c,i*n*.6,h+r()*.15,j*n*.6,.62,.55,.62)}
+ else if(e.type==='rock')for(let n=0;n<6;n++)part(g,0x858a82,(r()-.5)*.65,.2+r()*.4,(r()-.5)*.65,.35+r()*.45,.35+r()*.5,.35+r()*.45);
+ else if(e.type==='bush'){for(let n=0;n<5;n++)part(g,0x416f42,(r()-.5)*.6,.25+r()*.2,(r()-.5)*.6,.38,.42,.38);for(let n=0;n<3;n++)part(g,0x9b3340,(r()-.5)*.7,.55,(r()-.5)*.7,.12,.12,.12)}
+ else for(let n=0;n<4;n++)part(g,0x8aaa4c,(r()-.5)*.35,.28,(r()-.5)*.35,.09,.55,.09);
+ return bake(g)}
+// Creatures and the explorer are built from small cubes; only surface cubes are meshed.
+const V=.1,MODELS={
+ golem:[[-4,0,-2,3,6,4,0x5d6066],[1,0,-2,3,6,4,0x5d6066],[-5,6,-3,10,8,6,0x70747a],[-1,8,-4,2,4,1,0xffa21e],[-3,14,-3,6,5,5,0x70747a],[-2,16,-4,1,1,1,0xffa21e],[1,16,-4,1,1,1,0xffa21e],[-9,3,-2,4,10,4,0x666a70],[5,3,-2,4,10,4,0x666a70],[-7,13,-2,4,2,4,0x6f9a2c],[3,13,-2,4,2,4,0x6f9a2c]],
+ pumpkin:[[-3,0,-1,2,7,2,0x6b4326],[1,0,-1,2,7,2,0x6b4326],[-4,7,-2,8,7,5,0x4d3b36],[-6,6,-1,2,7,2,0x7a5030],[4,6,-1,2,7,2,0x7a5030],[-4,14,-4,8,7,7,0xf2760f],[-1,21,-1,2,2,2,0x6b4326],[-3,18,-5,2,1,1,0xffe14a],[1,18,-5,2,1,1,0xffe14a],[-2,16,-5,4,1,1,0xffe14a],[-7,3,-2,3,4,3,0xffb52e]],
+ beast:[[-4,0,-6,2,6,2,0x55505e],[2,0,-6,2,6,2,0x55505e],[-4,0,5,2,6,2,0x55505e],[2,0,5,2,6,2,0x55505e],[-4,6,-6,8,6,13,0x454050],[-5,7,-3,10,4,1,0xd9c18f],[-5,7,0,10,4,1,0xd9c18f],[-1,12,-5,2,2,10,0xa336e8],[-3,7,-11,6,6,5,0xd9c18f],[-2,10,-12,1,1,1,0xc04bff],[1,10,-12,1,1,1,0xc04bff],[-6,12,-9,2,5,2,0xd9c18f],[4,12,-9,2,5,2,0xd9c18f]],
+ treant:[[-4,0,-2,3,8,3,0x5a3a22],[1,0,-2,3,8,3,0x5a3a22],[-5,8,-3,10,8,6,0x4f6b2a],[-4,10,-4,8,1,1,0xd9c99a],[-4,12,-4,8,1,1,0xd9c99a],[-1,11,-4,2,2,1,0xffa21e],[-2,16,-4,4,6,4,0xd9c99a],[-2,19,-5,1,1,1,0xffa21e],[1,19,-5,1,1,1,0xffa21e],[-7,21,-2,5,1,1,0x6b4326],[2,21,-2,5,1,1,0x6b4326],[-7,22,-2,1,4,1,0x6b4326],[6,22,-2,1,4,1,0x6b4326],[-8,5,-2,3,10,3,0x5a3a22],[5,5,-2,3,10,3,0x5a3a22]],
+ explorer:[[-3,0,-1,2,6,2,0x4a3022],[1,0,-1,2,6,2,0x4a3022],[-3,6,-2,6,6,4,0x7a4a28],[-4,11,-2,8,2,4,0xa8262a],[-5,6,-1,2,5,2,0xe8dcc0],[3,6,-1,2,5,2,0xe8dcc0],[-2,13,-2,4,4,4,0xd99a6c],[-2,13,-3,4,2,1,0x4a2a18],[-1,15,-3,1,1,1,0x151515],[1,15,-3,1,1,1,0x151515],[-2,13,1,4,4,1,0x4a2a18],[-4,17,-4,8,1,8,0x8a5428],[-2,18,-2,4,2,4,0x5c3418],[-3,6,2,6,6,3,0x8a5a2e],[-4,12,2,8,2,3,0xd8c8a8]]};
+function voxels(name){const m=new Map();for(const [x,y,z,w,h,d,c] of MODELS[name])for(let i=x;i<x+w;i++)for(let j=y;j<y+h;j++)for(let k=z;k<z+d;k++)m.set(i+','+j+','+k,c);
+ const out=[];for(const [key,c] of m){const [i,j,k]=key.split(',').map(Number);if([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].some(([a,b,d])=>!m.has((i+a)+','+(j+b)+','+(k+d))))out.push([(i+.5)*V,(j+.5)*V,(k+.5)*V,(i*7+j*13+k*5)&3?c:new THREE.Color(c).multiplyScalar(.8).getHex()])}return out}
+function model(name,at){const g={pos:[],nor:[],col:[],at},cells=voxels(name);for(const [x,y,z,c] of cells)part(g,c,x,y,z,V,V,V);const m=bake(g);m.userData.cells=cells;return m}
+let bits=[],foes=new Map(),hero,ghost,freeCam=false,free={x:0,y:0,z:0},stick={x:0,y:0},hurt=0;
+function burst(list,size){for(const [x,y,z,c] of list){if(bits.length>700)scene.remove(bits.shift().o);const o=new THREE.Mesh(BOX,mats.get('b'+c)||mats.set('b'+c,new THREE.MeshLambertMaterial({color:c})).get('b'+c));o.position.set(x,y,z);o.scale.setScalar(size);scene.add(o);bits.push({o,size,t:1.4,v:[(Math.random()-.5)*3,Math.random()*4,(Math.random()-.5)*3]})}}
+function animateBits(dt){bits=bits.filter(b=>{b.t-=dt;b.v[1]-=12*dt;const p=b.o.position;p.x+=b.v[0]*dt;p.y+=b.v[1]*dt;p.z+=b.v[2]*dt;const f=engine.height(Math.floor(p.x),Math.floor(p.z))+b.size/2;if(p.y<f){p.y=f;b.v=[0,0,0]}b.o.scale.setScalar(b.size*Math.min(1,b.t*2));if(b.t<=0)scene.remove(b.o);return b.t>0})}
+function updateFoes(dt){const near=new Map();for(const c of chunks.values())for(let x=c.cx*CS;x<(c.cx+1)*CS;x+=8)for(let z=c.cz*CS;z<(c.cz+1)*CS;z+=8){const d=engine.dungeonAt(x,z);if(d)near.set(d.id,d)}
+ for(const [id,f] of foes)if(!near.has(id)){scene.remove(f.o);f.o.geometry.dispose();foes.delete(id)}
+ for(const [id,d] of near)if(!foes.has(id)&&!removed.has('foe:'+id)){const o=model(['golem','pumpkin','beast','treant'][d.kind],[d.x+.5,0,d.z+.5]);scene.add(o);foes.set(id,{o,hp:4,id});}
+ hurt-=dt;for(const f of foes.values()){const p=f.o.position,dx=player.position.x-p.x,dz=player.position.z-p.z,d=Math.hypot(dx,dz);if(d>10)continue;f.o.rotation.y=Math.atan2(-dx,-dz);
+  if(d>1.4){const nx=p.x+dx/d*1.8*dt,nz=p.z+dz/d*1.8*dt;if(!engine.collides(nx,p.y,nz)){p.x=nx;p.z=nz}}else if(hurt<=0&&Math.abs(player.position.y-p.y)<2){health=clamp(health-8,0,100);hurt=1.2;toast('The guardian strikes!')}}}
+function eye(){return{x:player.position.x,y:player.position.y+1.62,z:player.position.z}}
+function look(){return{x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)}}
+// First solid block along the view, plus the empty cell in front of it.
+function aim(){const e=eye(),d=look();let prev=null;for(let t=0;t<5;t+=.05){const c=[Math.floor(e.x+d.x*t),Math.floor(e.y+d.y*t),Math.floor(e.z+d.z*t)];if(engine.get(...c))return{hit:c,place:prev};prev=c}return null}
+function attack(){const e=eye(),d=look();for(const f of foes.values()){const p=f.o.position,x=p.x-e.x,z=p.z-e.z,n=Math.hypot(x,z);if(n<3&&(x*d.x+z*d.z)/(n||1)>.4){f.hp-=['stone_axe','wood_spear','stone_knife'].some(i=>i===hotItems[selected]&&countItem(i))?2:1;
+   const cells=f.o.userData.cells,at=c=>[p.x+c[0],p.y+c[1],p.z+c[2],c[3]];
+   if(f.hp>0){burst(cells.filter((_,i)=>i%25===0).map(at),V);toast('Hit')}else{burst(cells.map(at),V);scene.remove(f.o);f.o.geometry.dispose();foes.delete(f.id);removed.add('foe:'+f.id);resources.stone+=8;resources.wood+=8;toast('Guardian dissolved · +8 wood, +8 stone');updateHUD()}return true}}return false}
+function breakBlock(){const a=aim();if(!a)return;const [x,y,z]=a.hit,id=engine.get(x,y,z);if(y<=MINY){toast('Bedrock');return}engine.edits.set(x+','+y+','+z,-1);const list=[],c=palette[id].getHex();for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)list.push([x+i/4+.125,y+j/4+.125,z+k/4+.125,c]);burst(list,.24);const drop=id===7?'wood':'stone';if(id>=6){resources[drop]++;updateHUD()}remeshAround(x,z)}
+function use(){if(paused||freeCam)return;if(attack())return;if(closest())gather();else breakBlock()}
+function placeCamera(dt){const d=look();hero.visible=third||freeCam;hero.position.copy(player.position);hero.rotation.y=yaw;camera.rotation.set(pitch,yaw,0,'YXZ');
+ if(freeCam){const f=-stick.y+(keys.KeyW?1:0)-(keys.KeyS?1:0),r=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0);free.x+=(d.x*f+Math.cos(yaw)*r)*8*dt;free.y+=(d.y*f+(keys.Space?1:0)-(keys.ShiftLeft?1:0))*8*dt;free.z+=(d.z*f-Math.sin(yaw)*r)*8*dt;camera.position.set(free.x,free.y,free.z)}
+ else{const e=eye();let t=0;if(third)while(t<4.5&&!engine.get(Math.floor(e.x-d.x*(t+.3)),Math.floor(e.y-d.y*(t+.3)),Math.floor(e.z-d.z*(t+.3))))t+=.1;camera.position.set(e.x-d.x*t,e.y-d.y*t,e.z-d.z*t)}
+ const a=aim();ghost.visible=!freeCam&&!!a&&!!a.place;if(ghost.visible)ghost.position.set(a.place[0]+.5,a.place[1]+.5,a.place[2]+.5)}
+function toggleFree(){freeCam=!freeCam;if(freeCam)Object.assign(free,camera.position);toast(freeCam?'Free camera':'Player camera')}
+function toggleView(){freeCam=false;third=!third;toast(third?'Third person':'First person')}
+function terrainMesh(cx,cz){const pos=[],nor=[],col=[],idx=[];
+ for(const q of engine.mesh(cx,cz)){const i=pos.length/3,c=palette[q.id];for(const v of q.v){pos.push(...v);nor.push(...q.n);col.push(c.r,c.g,c.b)}idx.push(i,i+1,i+2,i,i+2,i+3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);return new THREE.Mesh(g,terrainMat)}
+function loadChunk(cx,cz){const group=new THREE.Group(),terrain=terrainMesh(cx,cz);group.add(terrain);
+ const list=(legacy?legacy.filter(e=>Math.floor(e.x/CS)===cx&&Math.floor(e.z/CS)===cz).map(e=>({x:e.x,z:e.z,type:e.type,alive:true})):engine.entities(cx,cz)).filter(e=>!removed.has(e.x+','+e.z)&&defs[e.type]);
+ for(const e of list){e.obj=prop(e);group.add(e.obj)}
+ scene.add(group);return{cx,cz,group,terrain,list}}
+function unloadChunk(c){scene.remove(c.group);c.terrain.geometry.dispose();for(const e of c.list)e.obj.geometry.dispose()}
+function refreshChunks(budget){const x=Math.floor(player.position.x/CS),z=Math.floor(player.position.z/CS),m=worldSize/2;
+ stream(chunks,x,z,loadChunk,unloadChunk,budget,(a,b)=>!worldSize||(a*CS<m&&(a+1)*CS>-m&&b*CS<m&&(b+1)*CS>-m));
+ world=[...chunks.values()].flatMap(c=>c.list)}
+function remeshAround(x,z){const seen=new Set();for(const [dx,dz] of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const k=Math.floor((x+dx)/CS)+','+Math.floor((z+dz)/CS),c=chunks.get(k);if(!c||seen.has(k))continue;seen.add(k);c.group.remove(c.terrain);c.terrain.geometry.dispose();c.terrain=terrainMesh(c.cx,c.cz);c.group.add(c.terrain)}}
+function generate(s,data={}){seed=s|0;for(const c of chunks.values())unloadChunk(c);chunks.clear();
+ removed=new Set(data.removed||[]);
+ // Saves from builds 1-2 carry an explicit resource list; keep those exact positions.
+ legacy=data.legacy||(data.version<3&&data.world)||null;
+ for(const e of(data.version<3&&data.world)||[])if(!e.alive)removed.add(e.x+','+e.z);
+ hasDungeons=data.seed===undefined?true:!!data.dungeons;engine=createEngine(seed,worldSize,new Map(data.edits||[]),hasDungeons);
+ for(const f of foes.values())scene.remove(f.o);foes.clear();bits.forEach(b=>scene.remove(b.o));bits=[];freeCam=false;if(!hero){hero=model('explorer',[0,0,0]);scene.add(hero)}
+ const p=data.player;player.position.set(p?.x??.5,p?.y??engine.height(0,0),p?.z??.5);
+ while(engine.collides(player.position.x,player.position.y,player.position.z))player.position.y+=1;
+ velocityY=0;yaw=p?.yaw||0;pitch=p?.pitch||0;refreshChunks(999);discovered=new Set(data.discovered||[]);updateMap();worldData={seed,worldSize,worldName}}
+function readSize(){const v=$('worldSize').value;return v==='endless'?0:v==='small'?32:v==='large'?64:48}
+function startWorld(s){worldSize=readSize();worldName=$('worldName').value||'Primordial Frontier';third=$('perspective').value==='third';resources={wood:0,stone:0,fiber:0,berries:0,logs:0};inventory=[];health=thirst=hunger=100;day=1;dayTime=8;generate(s);$('overlay').classList.add('hidden');$('hud').classList.remove('hidden');paused=false;updateHUD();toast('World generated · Seed '+seed);renderer.domElement.requestPointerLock?.()}
+function snapshot(){return{version:3,worldName,seed,worldSize,player:{x:player.position.x,y:player.position.y,z:player.position.z,yaw,pitch},resources,inventory,health,thirst,hunger,day,dayTime,third,discovered:[...discovered].slice(-6000),removed:[...removed],edits:[...engine.edits],legacy,dungeons:hasDungeons}}
+function save(){if(!worldData)return null;const data=snapshot();try{localStorage.setItem('primordia_singleplayer_save',JSON.stringify(data));toast('World saved in this browser')}catch(e){toast('Browser storage failed · use Export')}fetch('http://localhost:8787/api/worlds/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).catch(()=>{});return data}
+function exportSave(){let data=save();if(!data){toast('Start a world before saving');return}let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(worldName||'primordia').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-seed-'+seed+'.json';a.click();URL.revokeObjectURL(url);toast('Save file exported')}
+function load(data){if(!data||!Number.isFinite(Number(data.seed)))throw Error('Invalid save');worldName=data.worldName||'Primordial Frontier';worldSize=data.worldSize??48;third=!!data.third;generate(data.seed,data);resources=Object.assign({wood:0,stone:0,fiber:0,berries:0},data.resources);inventory=data.inventory||[];health=data.health??100;thirst=data.thirst??100;hunger=data.hunger??100;day=data.day||1;dayTime=data.dayTime??8;$('overlay').classList.add('hidden');$('hud').classList.remove('hidden');paused=false;updateHUD();toast('Save loaded')}
+function updateMap(){let c=$('map').getContext('2d');c.fillStyle='#030505';c.fillRect(0,0,150,150);let scale=150/64,ox=player.position.x-32,oz=player.position.z-32;for(let e of world){let dx=Math.floor((e.x-ox)*scale),dz=Math.floor((e.z-oz)*scale),key=Math.floor(e.x)+','+Math.floor(e.z);if(discovered.has(key)){c.fillStyle=e.type==='water'?'#287b92':e.type==='rock'?'#999':e.type==='tree'?'#397448':e.type==='bush'?'#79934b':'#a0a45c';c.fillRect(dx,dz,2,2)}}let px=75,pz=75;c.fillStyle='#fff';c.beginPath();c.arc(px,pz,3,0,Math.PI*2);c.fill();c.strokeStyle='#fff';c.beginPath();c.moveTo(px,pz-9);c.lineTo(px-3,pz-3);c.lineTo(px+3,pz-3);c.closePath();c.stroke()}
+function discover(){let gx=Math.floor(player.position.x),gz=Math.floor(player.position.z);for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++)discovered.add((gx+x)+','+(gz+z));updateMap()}
+function updateHUD(){['health','thirst','food'].forEach((id,i)=>$(id).style.width=[health,thirst,hunger][i]+'%');$('status').textContent='WOOD '+resources.wood+' · STONE '+resources.stone+' · FIBER '+resources.fiber+' · CHUNKS '+chunks.size;$('worldlabel').textContent=(worldName||'PRIMORDIA')+' · SEED '+seed;$('clock').textContent='DAY '+day+' · '+String(Math.floor(dayTime)).padStart(2,'0')+':'+String(Math.floor((dayTime%1)*60)).padStart(2,'0');let deg=((yaw*180/Math.PI)%360+360)%360;$('compass').textContent='▲ N · '+String(Math.round(deg)).padStart(3,'0')+'°';const sig=selected+inventory.join();if(sig!==updateHUD.sig){updateHUD.sig=sig;$('hotbar').innerHTML=hotItems.map((it,i)=>`<div class="slot ${i===selected?'active':''}"><span class="num">${i+1}</span>${({stone_axe:'🪓',stone_pick:'⛏️',wood_block:'🪵',stone_block:'🧱',berries:'🫐',fiber:'🌿',torch:'🔥',campfire:'♨️',wood_spear:'🗡️',stone_knife:'🔪',bandage:'🩹',storage_crate:'📦',wood_wall:'🪵',wood_floor:'🟫'})[it]}<small>${countItem(it)}</small></div>`).join('');[...$('hotbar').children].forEach((d,i)=>d.onpointerdown=()=>{selected=i;updateHUD()})}}
+function countItem(it){return inventory.filter(x=>x===it).length}
+function closest(){let best=null,dist=3.5;for(let e of world){if(!e.alive)continue;let d=Math.hypot(e.x-player.position.x,e.z-player.position.z);if(d<dist){dist=d;best=e}}return best}
+function gather(){let e=closest();if(!e){toast('Nothing close enough to gather');return}let def=defs[e.type];if(!def)return;let tool=hotItems[selected];let amount=def.amount;if(e.type==='tree'&&tool!=='stone_axe'&&tool!=='stone_pick')amount=1;if(e.type==='rock'&&tool!=='stone_pick')amount=1;resources[def.drop]=(resources[def.drop]||0)+amount;e.alive=false;removed.add(e.x+','+e.z);e.obj.removeFromParent();e.obj.geometry.dispose();for(const c of chunks.values())c.list=c.list.filter(o=>o!==e);world=world.filter(o=>o!==e);toast('Collected '+amount+' '+def.drop);updateHUD()}
+function place(){let it=hotItems[selected];if(!['wood_block','stone_block','campfire','torch','wood_wall','wood_floor','storage_crate'].includes(it)){toast('Select a placeable item');return}if(countItem(it)<1){toast('Craft or collect this item first');return}const a=aim(),p=player.position;if(!a||!a.place){toast('Aim at a block face');return}const [x,y,z]=a.place,k=x+','+y+','+z,old=engine.edits.get(k);if(!engine.inside(x,z))return;engine.edits.set(k,it==='stone_block'?8:7);if(engine.collides(p.x,p.y,p.z)){old?engine.edits.set(k,old):engine.edits.delete(k);toast('Too close to place');return}remeshAround(x,z);inventory.splice(inventory.indexOf(it),1);updateHUD()}
+function openInventory(){paused=true;document.exitPointerLock?.();let html=`<h2>Pack & Crafting</h2><p>Materials: 🪵 Wood ${resources.wood} · 🪨 Stone ${resources.stone} · 🌿 Fiber ${resources.fiber} · 🫐 Berries ${resources.berries}</p><h3>Crafting recipes</h3><div class="grid">${crafts.map(([id,name,cost])=>`<div class="item"><b>${name}</b><p class="small">${Object.entries(cost).map(([k,v])=>k+' '+v).join(' · ')}</p><button data-craft="${id}">Craft</button></div>`).join('')}</div><h3>Backpack</h3><p>${inventory.length?inventory.map(x=>x.replace('_',' ')).join(' · '):'Your pack is empty.'}</p><div class="row"><button id="closeInv">Close</button><button id="saveNow">Save World</button></div>`;$('modalContent').innerHTML=html;$('modal').classList.remove('hidden');$('modalContent').querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>craft(b.dataset.craft));$('closeInv').onclick=closeModal;$('saveNow').onclick=save}
+function craft(id){let recipe=crafts.find(x=>x[0]===id);if(!recipe)return;let cost=recipe[2];for(let k in cost)if((resources[k]||0)<cost[k]){toast('Not enough '+k);return}for(let k in cost)resources[k]-=cost[k];inventory.push(id);toast('Crafted '+recipe[1]);openInventory();updateHUD()}
+function closeModal(){$('modal').classList.add('hidden');paused=false;renderer.domElement.requestPointerLock?.()}
+function pauseMenu(){paused=true;document.exitPointerLock?.();$('overlay').classList.remove('hidden');showPanel('mainMenu')}
+function eatBerry(){let i=inventory.indexOf('berries');if(i<0&&resources.berries>0){resources.berries--;hunger=clamp(hunger+18,0,100);thirst=clamp(thirst+3,0,100);toast('You ate wild berries');updateHUD();return}if(i<0){toast('No berries in your pack');return}inventory.splice(i,1);hunger=clamp(hunger+22,0,100);thirst=clamp(thirst+3,0,100);toast('You ate wild berries');updateHUD()}
+function interact(){let e=closest();if(e)gather();else toast('Nothing to interact with nearby')}
+function animate(t){requestAnimationFrame(animate);if(!renderer)return;if(t-lastFrame<1000/targetFPS)return;let dt=Math.min(clock3.getDelta(),.05);lastFrame=t;if(!paused){let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);let speed=keys.ShiftLeft?7:4;if(!freeCam){side+=stick.x;forward-=stick.y}else{forward=0;side=0}let dir=new THREE.Vector3(side,0,-forward);dir.clampLength(0,1).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);if(keys.Space&&onGround&&!freeCam)velocityY=7;const m=engine.move(player.position,dir.x*speed*dt,dir.z*speed*dt,velocityY,dt);velocityY=m.vy;onGround=m.ground;refreshChunks(2);placeCamera(dt);updateFoes(dt);animateBits(dt);dayTime+=dt*.035;if(dayTime>=24){dayTime-=24;day++}hunger=clamp(hunger-dt*.09,0,100);thirst=clamp(thirst-dt*.13,0,100);if(hunger===0||thirst===0)health=clamp(health-dt*.8,0,100);if(health===0){toast('You have fallen. Reload your last save.');paused=true}discover();updateHUD();$('prompt').textContent=!freeCam&&closest()?'E · Gather '+defs[closest().type].name:''}
+renderer.render(scene,camera)}
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape'&&!$('modal').classList.contains('hidden'))closeModal();else if(e.code==='Escape'&&!paused)pauseMenu();else if(e.code==='KeyI'&&!paused)openInventory();else if(e.code==='KeyF'&&!paused)eatBerry();else if(e.code==='KeyK'&&!paused)save();else if(e.code==='KeyE'&&!paused)use();else if(e.code==='KeyC'&&!paused)toggleFree();else if(e.code==='KeyV'&&!paused)toggleView();else if(e.code.startsWith('Digit')&&!paused){selected=clamp(Number(e.code.slice(5))-1,0,7);updateHUD()}});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('mousemove',e=>{if(!mouseLocked||paused)return;yaw-=e.movementX*.0025;pitch=clamp(pitch-e.movementY*.002,-1.45,1.45)});
+document.addEventListener('pointerlockchange',()=>mouseLocked=document.pointerLockElement===renderer?.domElement);
+$('game').addEventListener('click',()=>{if(!paused&&!mouseLocked)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('mousedown',e=>{if(paused)return;if(e.target!==renderer.domElement||!mouseLocked)return;if(e.button===0)use();if(e.button===2)place()});document.addEventListener('contextmenu',e=>e.preventDefault());
+$('newGame').onclick=()=>{showPanel('newPanel');$('seed').value=Math.floor(Math.random()*999999999)};$('randomSeed').onclick=()=>$('seed').value=Math.floor(Math.random()*999999999);
+$('createWorld').onclick=()=>{let s=parseInt($('seed').value,10);if(!Number.isFinite(s))s=Math.floor(Math.random()*999999999);startWorld(s)};
+$('continue').onclick=()=>{let d=localStorage.getItem('primordia_singleplayer_save');if(!d){toast('No browser save found');return}try{load(JSON.parse(d))}catch(e){toast('Could not load save') }};
+$('loadFile').onclick=()=>$('fileInput').click();$('exportSave').onclick=exportSave;
+$('exportSeed').onclick=()=>{let textSeed=String(seed||$('seed').value||'');if(!textSeed){toast('Generate a world first');return}let blob=new Blob([JSON.stringify({game:'PRIMORDIA',seed:Number(textSeed),worldName,worldSize,voxelScale:'1m world blocks; 10mm/5mm/1mm detail tiers'},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='primordia-seed-'+textSeed+'.json';a.click();URL.revokeObjectURL(url);toast('World seed exported')};$('fileInput').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{load(JSON.parse(r.result))}catch(err){toast('Invalid save file')}};r.readAsText(f)};
+$('settingsBtn').onclick=()=>showPanel('settingsPanel');$('creditsBtn').onclick=()=>showPanel('helpPanel');document.querySelectorAll('.back').forEach(b=>b.onclick=()=>showPanel('mainMenu'));
+$('applySettings').onclick=()=>{targetFPS=Number($('fps').value);third=$('settingPerspective').value==='third';showPanel('mainMenu');toast('Display settings applied')};
+$('touchUse').onclick=use;$('touchEat').onclick=eatBerry;$('tView').onclick=toggleView;$('tFree').onclick=toggleFree;$('touchPlace').onclick=()=>{if(!paused&&!freeCam)place()};$('tPack').onclick=()=>{if(!paused)openInventory()};$('tMenu').onclick=pauseMenu;
+$('touchJump').onpointerdown=()=>keys.Space=true;$('touchJump').onpointerup=$('touchJump').onpointerleave=$('touchJump').onpointercancel=()=>keys.Space=false;
+{const S=$('stick'),K=S.firstChild;let id=null;const mv=e=>{if(e.pointerId!==id)return;const r=S.getBoundingClientRect();let x=(e.clientX-r.left-60)/45,y=(e.clientY-r.top-60)/45,l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick={x,y};K.style.transform=`translate(${x*35}px,${y*35}px)`},end=e=>{if(e.pointerId!==id)return;id=null;stick={x:0,y:0};K.style.transform=''};
+S.onpointerdown=e=>{id=e.pointerId;S.setPointerCapture(id);mv(e)};S.onpointermove=mv;S.onpointerup=S.onpointercancel=end}
+{let id=null,x=0,y=0;const G=$('game');G.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||id!==null)return;id=e.pointerId;x=e.clientX;y=e.clientY});addEventListener('pointermove',e=>{if(e.pointerId!==id||paused)return;yaw-=(e.clientX-x)*.006;pitch=clamp(pitch-(e.clientY-y)*.005,-1.45,1.45);x=e.clientX;y=e.clientY});const end=e=>{if(e.pointerId===id)id=null};addEventListener('pointerup',end);addEventListener('pointercancel',end)}
+// Optional Java companion service. The browser game remains fully playable without it.
+fetch('http://localhost:8787/api/health').then(r=>r.json()).then(d=>{if($('javaStatus'))$('javaStatus').textContent='Java world service: connected · '+d.service+' '+d.version}).catch(()=>{if($('javaStatus'))$('javaStatus').textContent='Java world service: offline · browser-only saves remain available'});
+init3D();animate(0);setInterval(()=>{if(!paused&&worldData)saveQuietly()},60000);window.addEventListener('beforeunload',()=>{if(worldData)saveQuietly()});function saveQuietly(){if(!worldData)return;try{localStorage.setItem('primordia_singleplayer_save',JSON.stringify(snapshot()))}catch(e){}}
+})();
+</script></body></html>
